@@ -1,0 +1,11 @@
+build_out/
+debug.keystore
+*.idsig
+*.apk
+web/node_modules/
+web/dist/
+android_app/.gradle/
+android_app/local.properties
+android_app/app/src/main/assets/www/
+assets_src/
+.DS_Store

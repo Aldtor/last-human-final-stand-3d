@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Last Human: Final Stand 3D</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b1511'/%3E%3Ctext x='50%25' y='54%25' font-size='38' text-anchor='middle' dominant-baseline='middle'%3E%E2%98%A3%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./design-system.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="hud-overlay-canvas"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen">
+    <div class="load-logo">LAST HUMAN 3D</div>
+    <div class="load-bar"><div class="load-fill" id="load-fill"></div></div>
+    <div id="load-msg">Loading 3D humanoid rigs…</div>
+  </div>
+
+  <!-- Top Resource Bar -->
+  <header id="top-bar">
+    <div class="res-group">
+      <div class="res-pill"><span class="res-dot scrap"></span><span id="ui-scrap">0</span></div>
+      <div class="res-pill"><span class="res-dot cores"></span><span id="ui-cores">0</span></div>
+    </div>
+    <div class="res-group">
+      <div class="res-pill" id="ui-stage-pill" style="color:#fde68a;font-size:11.5px;letter-spacing:0.05em;">STG 1-1</div>
+      <button type="button" class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+      <button type="button" class="icon-btn" id="btn-music" aria-label="Toggle Music">🎵</button>
+      <button type="button" class="icon-btn" id="btn-mute" aria-label="Toggle Sound">🔊</button>
+      <button type="button" class="icon-btn" id="btn-pause" aria-label="Pause" style="display:none;">⏸</button>
+    </div>
+  </header>
+
+  <!-- Title Overlay (Stripe-inspired landing layout) -->
+  <section id="screen-title" class="screen-overlay active">
+    <div class="title-top">
+      <div class="title-badge">☣ 3D Infected Zone</div>
+      <div class="title-logo">Last Human</div>
+      <div class="title-sub">Final Stand 3D</div>
+      <p class="hero-value-prop title-value-prop">Lead a multi-rig 3D squad, multiply firepower through gates, and reclaim five infected districts.</p>
+      <div class="title-proof-row" aria-label="Game highlights">
+        <span class="proof-pill">4 3D Rigs</span>
+        <span class="proof-pill">6 Weapons</span>
+        <span class="proof-pill">3D Camp</span>
+      </div>
+    </div>
+    <div class="title-bot">
+      <div class="title-actions">
+        <button type="button" class="btn-primary" id="btn-title-play">Deploy Now</button>
+        <button type="button" class="btn-secondary" id="btn-title-shelter">Enter Shelter</button>
+      </div>
+      <div class="key-hint title-hints" aria-label="Controls hint">
+        <span><kbd class="kbd">A</kbd> / <kbd class="kbd">D</kbd> Steer</span>
+        <span aria-hidden="true">·</span>
+        <span><kbd class="kbd">1–3</kbd> Skills</span>
+        <span aria-hidden="true">·</span>
+        <span><kbd class="kbd">P</kbd> Pause</span>
+      </div>
+      <div class="credits-line">Three.js · Mixamo Soldier/Xbot · Zombie: LxNazarov (CC-BY-4.0) · Bot: Quaternius (CC0)</div>
+    </div>
+  </section>
+
+  <!-- Shelter Overlay (3D Camp / Cards / Missions) -->
+  <section id="screen-shelter" class="screen-overlay meta-screen camp-mode">
+    <div class="meta-header">
+      <div>
+        <div class="meta-title">Shelter Base</div>
+        <div class="meta-sub" id="shelter-mode-sub">Tap any 3D building to inspect &amp; upgrade · Drag to orbit</div>
+      </div>
+      <div class="b-lvl" id="ui-power-badge">PWR 100</div>
+    </div>
+    <div class="subtab-bar" id="shelter-subtabs" role="tablist" aria-label="Shelter views">
+      <button type="button" class="subtab-btn active" data-subtab="camp" role="tab" aria-selected="true">🏕️ 3D Camp</button>
+      <button type="button" class="subtab-btn" data-subtab="cards" role="tab" aria-selected="false">📋 Cards</button>
+      <button type="button" class="subtab-btn" data-subtab="missions" role="tab" aria-selected="false">🎯 Missions<span class="subtab-dot" id="dot-missions"></span></button>
+    </div>
+
+    <!-- Floating 3D Building Inspector Popover (shown in 3D Camp mode) -->
+    <div id="shelter-3d-popover" class="camp-popover">
+      <div class="camp-pop-left">
+        <div class="b-icon" id="camp-pop-icon">🏛️</div>
+        <div class="camp-pop-info">
+          <div class="camp-pop-title"><span id="camp-pop-name">Command HQ</span> <span class="b-lvl" id="camp-pop-lvl">LV 1</span></div>
+          <div class="b-stat" id="camp-pop-stat">+12% Scrap</div>
+          <div class="b-next" id="camp-pop-next">Next: +24% Scrap</div>
+        </div>
+      </div>
+      <button type="button" class="btn-sm" id="btn-3d-upgrade">⚙ 124</button>
+    </div>
+
+    <div class="shelter-cards-pane" id="shelter-cards-pane" hidden>
+      <div class="kpi-strip" aria-label="Base summary">
+        <div class="kpi-tile kpi-card">
+          <span class="kpi-val" id="kpi-power">100</span>
+          <span class="kpi-lbl">Power</span>
+        </div>
+        <div class="kpi-tile kpi-card">
+          <span class="kpi-val" id="kpi-income">18/m</span>
+          <span class="kpi-lbl">Income</span>
+        </div>
+        <div class="kpi-tile kpi-card">
+          <span class="kpi-val" id="kpi-squad">1/3</span>
+          <span class="kpi-lbl">Squad</span>
+        </div>
+        <div class="kpi-tile kpi-card">
+          <span class="kpi-val" id="kpi-cleared">0/15</span>
+          <span class="kpi-lbl">Cleared</span>
+        </div>
+      </div>
+      <div class="depot-card" id="depot-card">
+        <div class="depot-info">
+          <h4>Scavenger Supply Drop</h4>
+          <p id="ui-depot-text">+0 Scrap ready</p>
+        </div>
+        <button type="button" class="btn-sm emerald" id="btn-collect-depot">Collect</button>
+      </div>
+      <div class="filter-toolbar">
+        <div class="search-wrap">
+          <span class="search-ico" aria-hidden="true">🔍</span>
+          <input type="search" class="search-input" id="shelter-search" placeholder="Search buildings…" autocomplete="off" spellcheck="false" aria-label="Search shelter buildings" />
+          <button type="button" class="search-clear" id="shelter-search-clear" aria-label="Clear shelter search" hidden>×</button>
+        </div>
+        <div class="filter-row">
+          <div class="chip-row filter-chips" id="shelter-filters" role="group" aria-label="Filter buildings">
+            <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-chip" data-filter="economy" aria-pressed="false">Economy</button>
+            <button type="button" class="filter-chip" data-filter="combat" aria-pressed="false">Combat</button>
+            <button type="button" class="filter-chip" data-filter="defense" aria-pressed="false">Defense</button>
+          </div>
+          <span class="filter-count result-count" id="shelter-count">6 buildings</span>
+        </div>
+      </div>
+      <div class="building-grid" id="building-grid"></div>
+      <div class="empty-state" id="shelter-empty" hidden>
+        <div class="empty-ico" aria-hidden="true">🏗️</div>
+        <div class="empty-title">No matching buildings</div>
+        <div class="empty-sub">Try a different search or filter.</div>
+        <button type="button" class="btn-sm" id="btn-shelter-reset-filters">Clear filters</button>
+      </div>
+      <div class="credits-card">
+        <strong>3D Asset Credits:</strong> Soldier &amp; Xbot (Mixamo / <code>mrdoob/three.js</code>), Zombie Hazmat by <strong>LxNazarov</strong> (Sketchfab, CC-BY-4.0), RobotExpressive by <strong>Tomás Laulhé / Quaternius</strong> (Don McCurdy mods, CC0-1.0), Three.js (MIT).
+        <div style="margin-top:8px;">
+          <button type="button" class="btn-secondary" id="btn-reset-save" style="padding:7px 12px;font-size:11px;">Reset Save Data</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shelter-missions-pane" id="shelter-missions-pane" hidden>
+      <div class="depot-card streak-banner" id="streak-banner">
+        <div class="depot-info">
+          <h4 id="ui-streak-title">🔥 Win Streak: 0</h4>
+          <p id="ui-streak-sub">Clear consecutive stages for up to +50% Scrap bonus</p>
+        </div>
+        <div class="b-lvl" id="ui-streak-best">BEST 0</div>
+      </div>
+      <div class="mission-list" id="mission-list"></div>
+    </div>
+  </section>
+
+  <!-- Heroes Overlay (Squad + Stars / Weapon Armory) -->
+  <section id="screen-heroes" class="screen-overlay meta-screen">
+    <div class="meta-header">
+      <div>
+        <div class="meta-title">Hero Squad</div>
+        <div class="meta-sub">Promote hero stars &amp; level up weapon mastery</div>
+      </div>
+      <div class="b-lvl" id="ui-squad-count">1 / 3</div>
+    </div>
+    <div class="subtab-bar" id="heroes-subtabs" role="tablist" aria-label="Heroes views">
+      <button type="button" class="subtab-btn active" data-subtab="squad" role="tab" aria-selected="true">🎖️ Squad</button>
+      <button type="button" class="subtab-btn" data-subtab="armory" role="tab" aria-selected="false">🔫 Armory</button>
+    </div>
+    <div id="heroes-squad-pane">
+      <div class="filter-toolbar">
+        <div class="search-wrap">
+          <span class="search-ico" aria-hidden="true">🔍</span>
+          <input type="search" class="search-input" id="heroes-search" placeholder="Search heroes or skills…" autocomplete="off" spellcheck="false" aria-label="Search heroes" />
+          <button type="button" class="search-clear" id="heroes-search-clear" aria-label="Clear hero search" hidden>×</button>
+        </div>
+        <div class="filter-row">
+          <div class="chip-row filter-chips" id="heroes-filters" role="group" aria-label="Filter heroes">
+            <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-chip" data-filter="squad" aria-pressed="false">Squad</button>
+            <button type="button" class="filter-chip" data-filter="captain" aria-pressed="false">Captain</button>
+            <button type="button" class="filter-chip" data-filter="gunner" aria-pressed="false">Gunner</button>
+            <button type="button" class="filter-chip" data-filter="cryo" aria-pressed="false">Cryo</button>
+            <button type="button" class="filter-chip" data-filter="medic" aria-pressed="false">Medic</button>
+          </div>
+          <span class="filter-count result-count" id="heroes-count">4 heroes</span>
+        </div>
+      </div>
+      <div class="hero-list" id="hero-list"></div>
+      <div class="empty-state" id="heroes-empty" hidden>
+        <div class="empty-ico" aria-hidden="true">🎖️</div>
+        <div class="empty-title">No matching heroes</div>
+        <div class="empty-sub">Try a different name, role, or status.</div>
+        <button type="button" class="btn-sm" id="btn-heroes-reset-filters">Clear filters</button>
+      </div>
+    </div>
+    <div id="heroes-armory-pane" hidden>
+      <div class="armory-list" id="armory-list"></div>
+    </div>
+  </section>
+
+  <!-- Wasteland Map Overlay (Airbnb search/filter) -->
+  <section id="screen-map" class="screen-overlay meta-screen">
+    <div class="meta-header">
+      <div>
+        <div class="meta-title">Wasteland Map</div>
+        <div class="meta-sub">Clear 5 districts or battle Endless Horde</div>
+      </div>
+      <button type="button" class="btn-sm cyan" id="btn-endless">Endless</button>
+    </div>
+    <div class="filter-toolbar">
+      <div class="search-wrap">
+        <span class="search-ico" aria-hidden="true">🔍</span>
+        <input type="search" class="search-input" id="map-search" placeholder="Search districts, bosses, or 1-1…" autocomplete="off" spellcheck="false" aria-label="Search wasteland districts" />
+        <button type="button" class="search-clear" id="map-search-clear" aria-label="Clear map search" hidden>×</button>
+      </div>
+      <div class="filter-row">
+        <div class="chip-row filter-chips" id="map-filters" role="group" aria-label="Filter districts">
+          <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-chip" data-filter="current" aria-pressed="false">Current</button>
+          <button type="button" class="filter-chip" data-filter="cleared" aria-pressed="false">Cleared</button>
+          <button type="button" class="filter-chip" data-filter="locked" aria-pressed="false">Locked</button>
+        </div>
+        <span class="filter-count result-count" id="map-count">0 / 5 districts · 0 / 15 stages</span>
+      </div>
+    </div>
+    <div class="zone-list" id="zone-list"></div>
+    <div class="empty-state" id="map-empty" hidden>
+      <div class="empty-ico" aria-hidden="true">🗺️</div>
+      <div class="empty-title">No matching districts</div>
+      <div class="empty-sub">Search by district name, boss, or stage (e.g. 1-1).</div>
+      <button type="button" class="btn-sm" id="btn-map-reset-filters">Clear filters</button>
+    </div>
+  </section>
+
+  <!-- Battle HUD -->
+  <div id="battle-hud">
+    <div id="hud-progress-wrap">
+      <div class="stage-label-row">
+        <span id="hud-zone-label">Dusty Outskirts · 1-1</span>
+        <span id="hud-wave-pct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="hud-progress-fill"></div></div>
+    </div>
+    <div id="boss-bar-wrap">
+      <div id="boss-name">SUBJECT ZERO</div>
+      <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+    </div>
+    <div id="combo-chip">x12</div>
+    <div id="banner-toast">SHOTGUN!</div>
+    <div id="drag-hint">⇄ DRAG OR USE A / D TO MOVE</div>
+    <div id="battle-bottom">
+      <div id="wall-status">
+        <div id="weapon-chip">🔫 RIFLE</div>
+        <div class="wall-label"><span>Wall Integrity</span><span id="hud-wall-text">100/100</span></div>
+        <div class="wall-track"><div class="wall-fill" id="hud-wall-fill"></div></div>
+      </div>
+      <div id="skill-bar"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav (Framer-style sliding dock indicator) -->
+  <nav id="bottom-nav">
+    <div id="nav-indicator" aria-hidden="true"></div>
+    <button type="button" class="nav-btn" data-tab="shelter"><span class="nav-ico">🏰</span>Shelter<span class="nav-dot" id="dot-shelter"></span></button>
+    <button type="button" class="nav-btn" data-tab="heroes"><span class="nav-ico">🎖️</span>Heroes<span class="nav-dot" id="dot-heroes"></span></button>
+    <button type="button" class="nav-btn" data-tab="map"><span class="nav-ico">🗺️</span>Map</button>
+    <button type="button" class="nav-btn deploy" id="btn-nav-deploy"><span class="nav-ico">🔥</span>Deploy</button>
+  </nav>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-title win" id="modal-title">Victory</div>
+      <div class="modal-sub" id="modal-sub">District Cleared</div>
+      <div class="reward-row" id="modal-rewards">
+        <div class="reward-box"><div class="val" id="rew-scrap">+0</div><div class="lbl">Scrap</div></div>
+        <div class="reward-box"><div class="val" id="rew-cores">+0</div><div class="lbl">Bio-Cores</div></div>
+      </div>
+      <div class="modal-btns" id="modal-btns"></div>
+    </div>
+  </div>
+
+  <!-- Duolingo-style 3-Step Onboarding Modal -->
+  <div id="onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="onboarding-card">
+      <div class="onb-top onboarding-head">
+        <div class="onb-step-label" id="onboarding-step-label">STEP 1 OF 3</div>
+        <button type="button" class="ob-skip-btn" id="btn-ob-skip">Skip</button>
+      </div>
+      <div class="onb-progress" id="onboarding-dots" role="tablist" aria-label="Guide steps">
+        <span class="ob-dot active" data-step="0"></span>
+        <span class="ob-dot" data-step="1"></span>
+        <span class="ob-dot" data-step="2"></span>
+      </div>
+      <div class="onboarding-body">
+        <div class="onb-icon-cushion" id="onboarding-icon" aria-hidden="true">🎯</div>
+        <h2 class="onb-title" id="onboarding-title">Drag &amp; Multiply</h2>
+        <p class="onb-copy" id="onboarding-desc">Move your squad across the highway (Drag or A / D). Shoot glowing gates to multiply troops before zombies break the line.</p>
+      </div>
+      <div class="onb-actions onboarding-actions">
+        <button type="button" class="btn-secondary" id="btn-ob-back">Back</button>
+        <button type="button" class="btn-primary" id="btn-ob-next">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="./app.bundle.js"></script>
+</body>
+</html>
