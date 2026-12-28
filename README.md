@@ -25,3 +25,6 @@ Output: `LastHumanFinalStand.apk` (`~6.0 MB`, v1/v2/v3 signed).
 - **Soldier.glb & Xbot.glb** — Mixamo / `mrdoob/three.js` example assets
 - **zombie_hazmat.glb** — LxNazarov on Sketchfab (**CC-BY-4.0**, via `RohanVashisht1234/threejs-zombieshooter-game`)
 - **RobotExpressive.glb** — Tomás Laulhé / Quaternius, modified by Don McCurdy (**CC0-1.0**)
+
+## Direct Android Download
+- **v2.0.0 Signed Offline APK (6.0 MB):** [Download LastHumanFinalStand.apk](https://github.com/Aldtor/last-human-final-stand-3d/raw/main/releases/LastHumanFinalStand.apk)
